@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Done基準</title>
+<style>
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;
+  background:#f5f7fb;
+  color:#24324a;
+  margin:0;
+  padding:16px;
+}
+.wrap{max-width:760px;margin:0 auto;}
+.hero{
+  background:linear-gradient(135deg,#6b7cff,#8a63d2);
+  color:#fff;border-radius:20px;padding:24px 18px;text-align:center;
+  box-shadow:0 8px 20px rgba(0,0,0,0.12);
+}
+.card{
+  background:#fff;border-radius:18px;padding:18px;margin-top:16px;
+  box-shadow:0 8px 20px rgba(0,0,0,0.08);
+}
+h1,h2,h3{margin:0 0 12px;}
+.sub{color:#6f7a8d;font-size:14px;margin-top:-4px;margin-bottom:12px;}
+.status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.status-btn{
+  border:none;border-radius:18px;background:#fff;border:2px solid #e7ebf5;
+  min-height:110px;padding:12px 8px;font-size:18px;font-weight:700;cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,0.08);
+}
+.status-btn.active{background:#6b7cff;color:#fff;border-color:#6b7cff;}
+.status-emoji{display:block;font-size:30px;margin-bottom:8px;}
+.group-title{font-size:18px;margin:16px 0 10px;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;}
+.chip{
+  border:none;border-radius:999px;padding:12px 14px;background:#fff;color:#24324a;
+  border:1px solid #dde3f0;box-shadow:0 3px 8px rgba(0,0,0,0.06);cursor:pointer;font-size:15px;
+}
+.chip.active{background:#6b7cff;color:#fff;border-color:#6b7cff;}
+.selected{margin-top:14px;background:#eef2ff;border-radius:14px;padding:12px;min-height:48px;}
+.input-row{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px;}
+input{width:100%;padding:14px;border-radius:14px;border:1px solid #dbe1ee;font-size:15px;}
+.add-btn{border:none;background:#1f7aec;color:#fff;border-radius:14px;padding:0 18px;font-weight:700;cursor:pointer;}
+.main-btn{
+  width:100%;margin-top:18px;border:none;border-radius:18px;padding:18px 16px;background:#ff6b35;color:#fff;
+  font-size:20px;font-weight:800;box-shadow:0 10px 22px rgba(255,107,53,0.35);cursor:pointer;
+}
+.result{display:none;}
+.result.show{display:block;}
+.badge{
+  display:inline-block;background:#fff2ea;color:#d85a2e;border-radius:999px;padding:6px 10px;
+  font-size:12px;font-weight:800;margin-bottom:8px;
+}
+.type-pill{
+  display:inline-block;background:linear-gradient(135deg,#eef2ff,#f5ebff);color:#4f61db;
+  padding:10px 16px;border-radius:999px;font-weight:800;font-size:16px;margin-bottom:10px;
+}
+.small-btn-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+.ghost-btn{
+  border:none;border-radius:14px;padding:12px 14px;background:#eef2ff;color:#4f61db;font-weight:700;cursor:pointer;
+}
+.stickers{display:flex;flex-wrap:wrap;gap:8px;}
+.sticker{
+  width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:24px;background:#fff7d6;box-shadow:0 4px 12px rgba(0,0,0,0.08);
+}
+.history-item{border:1px solid #e6ebf5;border-radius:14px;padding:12px;margin-top:10px;}
+.history-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.history-status{background:#eef2ff;color:#4f61db;padding:4px 8px;border-radius:999px;font-size:12px;font-weight:800;}
+.confetti{
+  position:fixed;top:-10px;width:10px;height:14px;z-index:9999;pointer-events:none;animation:fall linear forwards;
+}
+@keyframes fall{
+  to{transform:translate3d(var(--dx),110vh,0) rotate(720deg);opacity:0.15;}
+}
+@media (max-width:640px){
+  .status-grid{grid-template-columns:1fr;}
+  .input-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>Done基準</h1>
+    <div id="welcome"></div>
+    <div style="margin-top:8px;font-size:13px;opacity:0.9;">社員のセルフマネジメントと振り返りを支えるWebアプリ</div>
+  </div>
+
+  <div class="card">
+    <h2 style="text-align:center;">今の気持ちは？</h2>
+    <div class="sub" style="text-align:center;">コンディションに応じて、行動の価値は変わります</div>
+    <div class="status-grid">
+      <button type="button" class="status-btn" id="status-genki" onclick="setStatus('genki')"><span class="status-emoji">😊</span>元気</button>
+      <button type="button" class="status-btn" id="status-tsukare" onclick="setStatus('tsukare')"><span class="status-emoji">😅</span>ちょっと疲れ</button>
+      <button type="button" class="status-btn" id="status-shindoi" onclick="setStatus('shindoi')"><span class="status-emoji">😔</span>しんどい</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>今日のできたこと</h2>
+    <div class="sub">会社でのこと・家でのことを分けて選べます。最大5件までです。</div>
+
+    <div class="group-title">会社でのできたこと</div>
+    <div class="chips">
+      <button type="button" class="chip" id="work1" onclick="toggleItem('メール返信','work1')">メール返信</button>
+      <button type="button" class="chip" id="work2" onclick="toggleItem('会議参加','work2')">会議参加</button>
+      <button type="button" class="chip" id="work3" onclick="toggleItem('タスク完了','work3')">タスク完了</button>
+      <button type="button" class="chip" id="work4" onclick="toggleItem('報告できた','work4')">報告できた</button>
+      <button type="button" class="chip" id="work5" onclick="toggleItem('相談できた','work5')">相談できた</button>
+      <button type="button" class="chip" id="work6" onclick="toggleItem('資料確認','work6')">資料確認</button>
+      <button type="button" class="chip" id="work7" onclick="toggleItem('電話対応','work7')">電話対応</button>
+    </div>
+
+    <div class="group-title">家でのできたこと</div>
+    <div class="chips">
+      <button type="button" class="chip" id="home1" onclick="toggleItem('ご飯を作った','home1')">ご飯を作った</button>
+      <button type="button" class="chip" id="home2" onclick="toggleItem('片付けた','home2')">片付けた</button>
+      <button type="button" class="chip" id="home3" onclick="toggleItem('洗濯した','home3')">洗濯した</button>
+      <button type="button" class="chip" id="home4" onclick="toggleItem('休憩した','home4')">休憩した</button>
+      <button type="button" class="chip" id="home5" onclick="toggleItem('水を飲んだ','home5')">水を飲んだ</button>
+      <button type="button" class="chip" id="home6" onclick="toggleItem('無理しなかった','home6')">無理しなかった</button>
+      <button type="button" class="chip" id="home7" onclick="toggleItem('深呼吸した','home7')">深呼吸した</button>
+    </div>
+
+    <div class="selected" id="selectedList">まだ選ばれていません</div>
+
+    <div class="input-row">
+      <input id="customInput" type="text" placeholder="自由入力もできます">
+      <button type="button" class="add-btn" onclick="addCustom()">追加</button>
+    </div>
+
+    <div class="small-btn-row">
+      <button type="button" class="ghost-btn" onclick="resetSelection()">選択をやり直す</button>
+    </div>
+
+    <button type="button" class="main-btn" onclick="saveRecord()">✨ 今日を記録して褒めてもらう ✨</button>
+  </div>
+
+  <div class="card result" id="resultCard">
+    <div class="badge">今日のフィードバック</div>
+    <div class="type-pill" id="typePill"></div>
+    <h2 id="resultTitle"></h2>
+    <div id="resultMessage" style="font-size:18px;line-height:1.8;"></div>
+    <div id="resultMeaning" style="margin-top:10px;background:#f8fbff;border-left:4px solid #6b7cff;padding:10px 12px;border-radius:10px;"></div>
+    <p id="resultClosing" style="margin-top:12px;font-weight:700;color:#4f5f84;"></p>
+    <div id="resultAction" style="margin-top:10px;background:#fff7ea;border-radius:12px;padding:10px 12px;color:#9b6a12;font-weight:700;"></div>
+  </div>
+
+  <div class="card">
+    <h2>シール</h2>
+    <div class="sub">記録するたびにシールが1つたまります。</div>
+    <div class="stickers" id="stickers"></div>
+    <div id="stickerTotal" style="margin-top:6px;font-weight:700;"></div>
+    <div id="stickerMessage" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff7e8;color:#9b6a12;font-weight:700;">シールをためていきましょう。</div>
+    <div id="stickerLegend" style="margin-top:12px;line-height:1.8;color:#4f5f84;"></div>
+  </div>
+
+  <div class="card">
+    <h2>積み重ね</h2>
+    <div class="sub">続けてきたことが見えるようになります。</div>
+    <div id="stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>記録</h2>
+    <div class="sub">保存した内容がここに残ります。</div>
+    <div id="history"></div>
+  </div>
+</div>
+
+<script>
+var selectedStatus = "";
+var selectedItems = [];
+var welcomeMessages = [
+  "今日もここを開けたこと自体がすごいです。",
+  "おつかれさまです。立ち上げたその一歩に、ちゃんと価値があります。",
+  "完璧じゃなくて大丈夫です。ここに来たあなたはもう進んでいます。",
+  "今日もよく来ました。まず開けたことを、しっかり褒めたいです。",
+  "がんばっているからこそ、ここを開いたことが立派です。"
+];
+document.getElementById("welcome").textContent = welcomeMessages[Math.floor(Math.random()*welcomeMessages.length)];
+
+function setStatus(status){
+  selectedStatus = status;
+  document.getElementById("status-genki").classList.remove("active");
+  document.getElementById("status-tsukare").classList.remove("active");
+  document.getElementById("status-shindoi").classList.remove("active");
+  document.getElementById("status-" + status).classList.add("active");
+}
+function toggleItem(text, id){
+  var idx = selectedItems.indexOf(text);
+  var btn = document.getElementById(id);
+  if(idx >= 0){
+    selectedItems.splice(idx, 1);
+    btn.classList.remove("active");
+  } else {
+    if(selectedItems.length >= 5){ alert("5つまで選べます。"); return; }
+    selectedItems.push(text);
+    btn.classList.add("active");
+  }
+  renderSelected();
+}
+function addCustom(){
+  var input = document.getElementById("customInput");
+  var value = input.value.trim();
+  if(!value){ return; }
+  if(selectedItems.length >= 5){ alert("5つまで選べます。"); return; }
+  if(selectedItems.indexOf(value) === -1){ selectedItems.push(value); }
+  input.value = "";
+  renderSelected();
+}
+function resetSelection(){
+  selectedItems = [];
+  var ids = ["work1","work2","work3","work4","work5","work6","work7","home1","home2","home3","home4","home5","home6","home7"];
+  for(var i=0;i<ids.length;i++){
+    var el = document.getElementById(ids[i]);
+    if(el){ el.classList.remove("active"); }
+  }
+  document.getElementById("customInput").value = "";
+  renderSelected();
+}
+function renderSelected(){
+  var box = document.getElementById("selectedList");
+  if(selectedItems.length === 0){ box.innerHTML = "まだ選ばれていません"; return; }
+  box.innerHTML = selectedItems.map(function(item){ return "・" + item; }).join("<br>");
+}
+function getType(count, status){
+  if(status === "shindoi" && count === 1){ return "持ちこたえた日"; }
+  if(count === 1){ return "整えた日"; }
+  if(count <= 3){ return "バランスを取れた日"; }
+  return "前に進めた日";
+}
+function randomFrom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function getMessage(count, status){
+  if(status === "shindoi" && count === 1){
+    return randomFrom([
+      "しんどい中で1つできたこと、それ自体がとても大きな一歩です。",
+      "今日は大変だったはずです。それでも1つ残せたのは、本当に立派です。",
+      "今日をやめなかった、そのことに大きな価値があります。"
+    ]);
+  }
+  if(status === "shindoi"){
+    return randomFrom([
+      "大変な中でも、今日をちゃんと進めました。十分立派です。",
+      "しんどさがある中でここまでできたことに、しっかり拍手を送りたいです。",
+      "無理を抱えた中でも行動を残せたのは、簡単なことではありません。"
+    ]);
+  }
+  if(status === "tsukare" && count === 1){
+    return randomFrom([
+      "疲れがある中で進められたのは、とても上手です。",
+      "今日はペースを守りながら一歩進めています。",
+      "疲れのある日の1つには、しっかり意味があります。"
+    ]);
+  }
+  if(status === "tsukare"){
+    return randomFrom([
+      "疲れがある中でも、整えながら進められています。",
+      "無理しすぎず動けたことが、とても良いです。",
+      "ペースを崩しすぎず続けられているのが強みです。"
+    ]);
+  }
+  if(count === 1){
+    return randomFrom([
+      "今日の流れを、ちゃんと形にできています。",
+      "1つでも残せたことが、今日の前進です。",
+      "小さく見えても、その1つはきちんと価値があります。"
+    ]);
+  }
+  return randomFrom([
+    "今日の流れを、ちゃんと形にできています。",
+    "落ち着いて積み上げられているのが、とても良いです。",
+    "数だけでなく、きちんと前に進めているのが素晴らしいです。"
+  ]);
+}
+function getMeaning(count, status){
+  if(status === "shindoi"){ return "この一歩は、明日の安定につながります。"; }
+  if(count === 1){ return "小さな一歩が、継続を作ります。"; }
+  if(count <= 3){ return "整えながら進めています。"; }
+  return "確実に前進しています。";
+}
+function getClosingLine(count, status){
+  if(status === "shindoi") return "無理しなかったことも、立派な選択です。";
+  if(count === 1) return "小さくても、積み重ねは力になります。";
+  if(count <= 3) return "今日の一歩は、ちゃんと明日につながります。";
+  return "ここまで進めた自分を、しっかり認めてあげてください。";
+}
+function getActionSuggestion(count, status){
+  if(status === "shindoi"){ return randomFrom(["今日はもう十分です。少し肩の力を抜いてみましょう。","水をひと口飲んで、ゆっくりしてみましょう。","深呼吸をひとつして、ここで区切って大丈夫です。"]); }
+  if(status === "tsukare"){ return randomFrom(["少し姿勢をゆるめてみましょう。","今日は頑張りすぎず、このままで大丈夫です。","ひと息ついて、次に進む準備をしましょう。"]); }
+  return randomFrom(["この調子で、焦らずいきましょう。","水をひと口飲んで、気持ちを整えましょう。","今日はここまででも、十分いい流れです。"]);
+}
+function loadRecords(){
+  try{ return JSON.parse(localStorage.getItem("done_kijun_records_v11") || "[]"); }catch(e){ return []; }
+}
+function saveRecords(records){
+  localStorage.setItem("done_kijun_records_v11", JSON.stringify(records));
+}
+function loadStickers(){
+  try{ return JSON.parse(localStorage.getItem("done_kijun_stickers_v11") || "[]"); }catch(e){ return []; }
+}
+function saveStickers(stickers){
+  localStorage.setItem("done_kijun_stickers_v11", JSON.stringify(stickers));
+}
+function renderHistory(){
+  var records = loadRecords();
+  var history = document.getElementById("history");
+  if(records.length === 0){ history.innerHTML = "まだ記録がありません"; return; }
+  history.innerHTML = records.map(function(r){
+    return '<div class="history-item">' +
+      '<div class="history-top"><div><strong>' + r.date + '</strong></div><div class="history-status">' + r.statusLabel + '</div></div>' +
+      '<div><strong>' + r.type + '</strong></div>' +
+      '<div style="margin-top:6px;">' + r.message + '</div>' +
+      (r.work.length ? '<div style="margin-top:8px;font-size:13px;color:#6f7a8d;font-weight:700;">会社</div><div>' + r.work.map(function(i){ return "・" + i; }).join("<br>") + '</div>' : '') +
+      (r.home.length ? '<div style="margin-top:8px;font-size:13px;color:#6f7a8d;font-weight:700;">家</div><div>' + r.home.map(function(i){ return "・" + i; }).join("<br>") + '</div>' : '') +
+      (r.free.length ? '<div style="margin-top:8px;font-size:13px;color:#6f7a8d;font-weight:700;">自由入力</div><div>' + r.free.map(function(i){ return "・" + i; }).join("<br>") + '</div>' : '') +
+      '</div>';
+  }).join("");
+}
+function getStickerMilestoneMessage(total){
+  if(total >= 10) return "よくここまで来ました。積み重ねがしっかり形になっています。";
+  if(total >= 5) return "すばらしいです。続ける力が育っています。";
+  if(total >= 3) return "よく続いています。この調子で大丈夫です。";
+  if(total >= 1) return "シールが1つ増えました。今日の行動はちゃんと残っています。";
+  return "シールをためていきましょう。";
+}
+function renderStickers(){
+  var stickers = loadStickers();
+  var box = document.getElementById("stickers");
+  if(stickers.length === 0){
+    box.innerHTML = "まだシールはありません";
+  } else {
+    box.innerHTML = stickers.map(function(s){ return '<div class="sticker">' + s + '</div>'; }).join("");
+  }
+  document.getElementById("stickerMessage").textContent = getStickerMilestoneMessage(stickers.length);
+  document.getElementById("stickerLegend").innerHTML = "🌟 はじめの一歩 / 🎉 よく続けた / 💮 がんばった日 / 🌈 持ちこたえた日";
+  document.getElementById("stickerTotal").textContent = "シール合計：" + stickers.length + "個";
+}
+function addSticker(status, count){
+  var sticker = "🌟";
+  if(status === "shindoi" && count === 1){ sticker = "🌈"; }
+  else if(count >= 4){ sticker = "💮"; }
+  else if(count >= 2){ sticker = "🎉"; }
+  var stickers = loadStickers();
+  stickers.unshift(sticker);
+  saveStickers(stickers);
+  renderStickers();
+}
+function getStats(){
+  var records = loadRecords();
+  var total = records.length;
+  var now = new Date();
+  var ym = now.getFullYear() + "/" + String(now.getMonth()+1).padStart(2,"0");
+  var thisMonth = 0;
+  for(var i=0;i<records.length;i++){
+    if(String(records[i].date).indexOf(ym) === 0){ thisMonth++; }
+  }
+  var daySet = {};
+  for(var j=0;j<records.length;j++){ daySet[String(records[j].date).slice(0,10)] = true; }
+  var streak = 0;
+  var d = new Date();
+  while(true){
+    var key = d.getFullYear() + "/" + String(d.getMonth()+1).padStart(2,"0") + "/" + String(d.getDate()).padStart(2,"0");
+    if(daySet[key]){
+      streak++;
+      d.setDate(d.getDate()-1);
+    } else { break; }
+  }
+  return {total:total, streak:streak, thisMonth:thisMonth};
+}
+function renderStats(){
+  var s = getStats();
+  document.getElementById("stats").innerHTML =
+    '<div style="background:#f8fbff;border-radius:14px;padding:14px;text-align:center;"><div style="font-size:13px;color:#6f7a8d;">記録回数</div><div style="font-size:28px;font-weight:800;">' + s.total + '</div></div>' +
+    '<div style="background:#f8fbff;border-radius:14px;padding:14px;text-align:center;"><div style="font-size:13px;color:#6f7a8d;">連続記録</div><div style="font-size:28px;font-weight:800;">' + s.streak + '</div></div>' +
+    '<div style="background:#f8fbff;border-radius:14px;padding:14px;text-align:center;"><div style="font-size:13px;color:#6f7a8d;">今月の記録</div><div style="font-size:28px;font-weight:800;">' + s.thisMonth + '</div></div>';
+}
+function launchConfetti(count, status){
+  var pieces = 70;
+  if(count >= 5){ pieces = 130; }
+  if(status === "shindoi"){ pieces += 30; }
+  if(status === "shindoi" && count === 1){ pieces = 160; }
+  for(var i=0; i<pieces; i++){
+    var d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = (Math.random()*100) + "vw";
+    d.style.background = "hsl(" + (Math.random()*360) + ",85%,70%)";
+    d.style.animationDuration = (2.2 + Math.random()*1.8) + "s";
+    d.style.setProperty("--dx", ((Math.random()*160)-80) + "px");
+    d.style.borderRadius = Math.random() > 0.5 ? "2px" : "50%";
+    document.body.appendChild(d);
+    setTimeout((function(el){ return function(){ el.remove(); };})(d), 4300);
+  }
+}
+function classifyItems(items){
+  var workSet = {"メール返信":1,"会議参加":1,"タスク完了":1,"報告できた":1,"相談できた":1,"資料確認":1,"電話対応":1};
+  var homeSet = {"ご飯を作った":1,"片付けた":1,"洗濯した":1,"休憩した":1,"水を飲んだ":1,"無理しなかった":1,"深呼吸した":1};
+  var work = [], home = [], free = [];
+  for(var i=0;i<items.length;i++){
+    var it = items[i];
+    if(workSet[it]) work.push(it);
+    else if(homeSet[it]) home.push(it);
+    else free.push(it);
+  }
+  return {work:work, home:home, free:free};
+}
+function saveRecord(){
+  if(!selectedStatus){ alert("今の気持ちを選んでください。"); return; }
+  if(selectedItems.length === 0){ alert("できたことを1つ以上選んでください。"); return; }
+
+  var count = selectedItems.length;
+  var type = getType(count, selectedStatus);
+  var message = getMessage(count, selectedStatus);
+  var meaning = getMeaning(count, selectedStatus);
+
+  document.getElementById("typePill").textContent = type;
+  document.getElementById("resultTitle").textContent = "今日は「" + type + "」です";
+  document.getElementById("resultMessage").textContent = message;
+  document.getElementById("resultMeaning").textContent = "👉 " + meaning;
+  document.getElementById("resultClosing").textContent = getClosingLine(count, selectedStatus);
+  document.getElementById("resultAction").textContent = getActionSuggestion(count, selectedStatus);
+  document.getElementById("resultCard").classList.add("show");
+  alert("記録しました。今日の一歩をしっかり受け取りました。");
+
+  var statusLabel = "";
+  if(selectedStatus === "genki"){ statusLabel = "😊 元気"; }
+  if(selectedStatus === "tsukare"){ statusLabel = "😅 ちょっと疲れ"; }
+  if(selectedStatus === "shindoi"){ statusLabel = "😔 しんどい"; }
+
+  var now = new Date();
+  var dateText = now.getFullYear() + "/" + String(now.getMonth()+1).padStart(2,"0") + "/" + String(now.getDate()).padStart(2,"0") + " " + String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+
+  var groups = classifyItems(selectedItems);
+  var records = loadRecords();
+  records.unshift({
+    date: dateText,
+    statusLabel: statusLabel,
+    type: type,
+    message: message,
+    work: groups.work,
+    home: groups.home,
+    free: groups.free
+  });
+  saveRecords(records);
+  addSticker(selectedStatus, count);
+  renderHistory();
+  renderStats();
+  launchConfetti(count, selectedStatus);
+  document.getElementById("resultCard").scrollIntoView({behavior:"smooth", block:"start"});
+}
+document.getElementById("customInput").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); addCustom(); }
+});
+renderSelected();
+renderHistory();
+renderStickers();
+renderStats();
+</script>
+</body>
+</html>
